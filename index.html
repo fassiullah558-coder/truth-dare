@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpillIt — Truth or Dare</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --surface3: #22223a;
+    --accent1: #ff3cac;
+    --accent2: #784ba0;
+    --accent3: #2b86c5;
+    --gold: #ffd700;
+    --text: #f0eeff;
+    --muted: #8880aa;
+    --border: rgba(255,255,255,0.07);
+    --card-r: 20px;
+    --glow1: rgba(255,60,172,0.18);
+    --glow2: rgba(43,134,197,0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,60,172,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(43,134,197,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ---- SCREEN MANAGER ---- */
+  .screen { display: none; position: relative; z-index: 1; }
+  .screen.active { display: block; }
+
+  /* ---- SPLASH ---- */
+  #splash {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 2rem;
+  }
+  #splash.active { display: flex; }
+  .logo-ring {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2), var(--accent3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 0 40px rgba(255,60,172,0.4);
+    animation: pulse 2.5s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 40px rgba(255,60,172,0.4); }
+    50% { box-shadow: 0 0 70px rgba(255,60,172,0.7), 0 0 100px rgba(43,134,197,0.3); }
+  }
+  .game-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3rem, 10vw, 5.5rem);
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent1), #c471ed, var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1; margin-bottom: 0.5rem;
+  }
+  .game-sub {
+    font-size: 1.1rem; color: var(--muted);
+    margin-bottom: 2.5rem; letter-spacing: 0.05em;
+  }
+  .name-input-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 1.5rem;
+    width: 100%; max-width: 420px;
+    margin-bottom: 1.5rem;
+  }
+  .name-input-wrap label {
+    display: block; font-size: 0.8rem;
+    color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 0.6rem;
+  }
+  .name-input-wrap input {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.85rem 1rem;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1rem; color: var(--text);
+    outline: none; transition: border-color 0.2s;
+  }
+  .name-input-wrap input:focus { border-color: var(--accent1); }
+  .name-input-wrap input::placeholder { color: var(--muted); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    border: none; border-radius: 14px;
+    padding: 1rem 2.5rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem; font-weight: 700;
+    color: #fff; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 24px rgba(255,60,172,0.35);
+    width: 100%; max-width: 420px;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(255,60,172,0.5); }
+  .btn-primary:active { transform: scale(0.98); }
+  .anon-note {
+    font-size: 0.78rem; color: var(--muted);
+    margin-top: 1rem; opacity: 0.7;
+  }
+
+  /* ---- CATEGORY PICKER ---- */
+  #categories { padding: 2rem 1rem; max-width: 700px; margin: 0 auto; }
+  .section-header {
+    text-align: center; margin-bottom: 2rem;
+  }
+  .section-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 800;
+    background: linear-gradient(90deg, var(--accent1), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .section-header p { color: var(--muted); font-size: 0.95rem; margin-top: 0.4rem; }
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px; margin-bottom: 2rem;
+  }
+  .cat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 1.2rem 0.8rem;
+    text-align: center; cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .cat-card:hover { border-color: var(--accent1); background: var(--surface2); transform: translateY(-2px); }
+  .cat-card.selected { border-color: var(--accent1); background: var(--surface2); box-shadow: 0 0 20px var(--glow1); }
+  .cat-emoji { font-size: 2rem; margin-bottom: 0.5rem; display: block; }
+  .cat-name { font-size: 0.82rem; font-weight: 600; color: var(--text); }
+  .btn-start-game {
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    border: none; border-radius: 14px;
+    padding: 1rem 2rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem; font-weight: 700;
+    color: #fff; cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 24px rgba(255,60,172,0.35);
+    width: 100%;
+  }
+  .btn-start-game:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(255,60,172,0.5); }
+  .btn-start-game:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ---- GAME SCREEN ---- */
+  #game { padding: 1.5rem 1rem; max-width: 620px; margin: 0 auto; }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+  .player-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 40px; padding: 0.4rem 1rem;
+    font-size: 0.85rem; display: flex; align-items: center; gap: 8px;
+  }
+  .player-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent1), var(--accent3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700;
+  }
+  .score-badge {
+    background: var(--surface);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 40px; padding: 0.4rem 1rem;
+    font-size: 0.85rem; color: var(--gold);
+    font-weight: 600;
+  }
+  .round-counter {
+    font-size: 0.8rem; color: var(--muted);
+    text-align: center; margin-bottom: 1rem;
+  }
+
+  /* type toggle */
+  .type-toggle {
+    display: flex; gap: 8px; margin-bottom: 1.5rem;
+    background: var(--surface); border-radius: 14px;
+    padding: 6px; border: 1px solid var(--border);
+  }
+  .type-btn {
+    flex: 1; padding: 0.7rem; border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 0.95rem; cursor: pointer; transition: all 0.2s;
+    background: transparent; color: var(--muted);
+  }
+  .type-btn.active-truth { background: linear-gradient(135deg, #2b86c5, #784ba0); color: #fff; box-shadow: 0 4px 16px rgba(43,134,197,0.4); }
+  .type-btn.active-dare { background: linear-gradient(135deg, #ff3cac, #ff6b6b); color: #fff; box-shadow: 0 4px 16px rgba(255,60,172,0.4); }
+
+  /* question card */
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px; padding: 2rem 1.5rem;
+    margin-bottom: 1.5rem;
+    position: relative; overflow: hidden;
+    min-height: 180px;
+    transition: all 0.3s;
+  }
+  .q-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent3));
+  }
+  .q-category-label {
+    font-size: 0.72rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent1);
+    font-weight: 700; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .q-text {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+    font-weight: 700; line-height: 1.4;
+    color: var(--text);
+  }
+  .q-shuffle-btn {
+    position: absolute; top: 1rem; right: 1rem;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.4rem 0.6rem;
+    cursor: pointer; font-size: 1rem; transition: all 0.2s;
+    color: var(--muted);
+  }
+  .q-shuffle-btn:hover { color: var(--accent1); border-color: var(--accent1); }
+
+  /* answer area */
+  .answer-area { margin-bottom: 1.5rem; }
+  .answer-label {
+    font-size: 0.78rem; color: var(--muted);
+    letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 0.6rem; display: block;
+  }
+  .answer-textarea {
+    width: 100%; background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 1rem;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1rem; color: var(--text); resize: none;
+    outline: none; transition: border-color 0.2s;
+    min-height: 110px;
+    line-height: 1.6;
+  }
+  .answer-textarea:focus { border-color: var(--accent1); }
+  .answer-textarea::placeholder { color: var(--muted); }
+  .char-count { font-size: 0.75rem; color: var(--muted); text-align: right; margin-top: 4px; }
+
+  /* reaction card */
+  .reaction-card {
+    display: none; background: var(--surface2);
+    border: 1px solid rgba(255,60,172,0.25);
+    border-radius: 20px; padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    animation: slideUp 0.3s ease;
+  }
+  .reaction-card.visible { display: block; }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .reaction-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 0.8rem;
+  }
+  .ai-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent1), var(--accent3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+  }
+  .ai-label { font-size: 0.8rem; color: var(--muted); }
+  .ai-name { font-size: 0.9rem; font-weight: 600; color: var(--accent1); }
+  .tone-badge {
+    margin-left: auto;
+    font-size: 0.72rem; font-weight: 700;
+    padding: 0.3rem 0.7rem; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .tone-funny { background: rgba(255,215,0,0.15); color: var(--gold); border: 1px solid rgba(255,215,0,0.3); }
+  .tone-sad { background: rgba(43,134,197,0.15); color: #7ecff0; border: 1px solid rgba(43,134,197,0.3); }
+  .tone-romantic { background: rgba(255,60,172,0.15); color: var(--accent1); border: 1px solid rgba(255,60,172,0.3); }
+  .tone-awkward { background: rgba(120,75,160,0.2); color: #c471ed; border: 1px solid rgba(120,75,160,0.4); }
+  .tone-savage { background: rgba(255,80,50,0.15); color: #ff6b6b; border: 1px solid rgba(255,80,50,0.3); }
+  .tone-deep { background: rgba(43,134,197,0.15); color: #7ecff0; border: 1px solid rgba(43,134,197,0.3); }
+  .reaction-text {
+    font-size: 0.97rem; line-height: 1.6; color: var(--text);
+  }
+  .loading-dots {
+    display: inline-flex; gap: 5px; align-items: center;
+  }
+  .loading-dots span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent1);
+    animation: bounce 1.2s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%,60%,100% { transform: translateY(0); opacity: 0.5; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* action buttons */
+  .game-actions { display: flex; gap: 10px; }
+  .btn-submit {
+    flex: 2; background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    border: none; border-radius: 14px;
+    padding: 0.9rem; font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700; color: #fff;
+    cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(255,60,172,0.3);
+  }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,60,172,0.5); }
+  .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-next {
+    flex: 1; background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 0.9rem;
+    font-family: 'Syne', sans-serif; font-size: 0.95rem;
+    font-weight: 600; color: var(--muted); cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-next:hover { border-color: var(--accent3); color: var(--text); }
+
+  /* score level toast */
+  .level-toast {
+    display: none; position: fixed;
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--surface2);
+    border: 1px solid rgba(255,215,0,0.4);
+    border-radius: 24px; padding: 2rem;
+    text-align: center; z-index: 100;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    max-width: 340px; width: 90%;
+  }
+  .level-toast.show { display: block; }
+  @keyframes popIn {
+    from { opacity: 0; transform: translate(-50%,-50%) scale(0.7); }
+    to { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  }
+  .level-emoji { font-size: 3.5rem; margin-bottom: 0.5rem; }
+  .level-title {
+    font-family: 'Syne', sans-serif; font-size: 1.5rem;
+    font-weight: 800; color: var(--gold); margin-bottom: 0.4rem;
+  }
+  .level-desc { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.2rem; line-height: 1.5; }
+  .btn-close-toast {
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    border: none; border-radius: 12px; padding: 0.7rem 2rem;
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    color: #fff; cursor: pointer; font-size: 0.95rem;
+    transition: all 0.2s;
+  }
+  .btn-close-toast:hover { transform: scale(1.04); }
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 99;
+  }
+  .overlay.show { display: block; }
+
+  /* ---- ADMIN PANEL ---- */
+  #admin {
+    padding: 2rem 1rem; max-width: 900px; margin: 0 auto;
+  }
+  .admin-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 2rem; flex-wrap: gap;
+  }
+  .admin-title {
+    font-family: 'Syne', sans-serif; font-size: 1.8rem;
+    font-weight: 800; color: var(--text);
+  }
+  .admin-title span { color: var(--accent1); }
+  .admin-stats {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px; margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 1rem;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif; font-size: 1.8rem;
+    font-weight: 800; color: var(--accent1);
+  }
+  .stat-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .admin-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; overflow: hidden;
+  }
+  .admin-table-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .admin-table-header h3 {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+  }
+  .admin-search {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.45rem 0.8rem;
+    color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.85rem; outline: none; width: 200px;
+    transition: border-color 0.2s;
+  }
+  .admin-search:focus { border-color: var(--accent1); }
+  .entries-list { max-height: 500px; overflow-y: auto; }
+  .entry-row {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .entry-row:hover { background: var(--surface2); }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-meta {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 0.5rem; flex-wrap: wrap;
+  }
+  .entry-name {
+    font-weight: 600; font-size: 0.9rem; color: var(--accent1);
+  }
+  .entry-cat {
+    font-size: 0.72rem; padding: 0.2rem 0.6rem; border-radius: 20px;
+    background: rgba(120,75,160,0.2); color: #c471ed;
+    border: 1px solid rgba(120,75,160,0.3);
+  }
+  .entry-type-t {
+    font-size: 0.72rem; padding: 0.2rem 0.6rem; border-radius: 20px;
+    background: rgba(43,134,197,0.15); color: #7ecff0;
+    border: 1px solid rgba(43,134,197,0.3);
+  }
+  .entry-type-d {
+    font-size: 0.72rem; padding: 0.2rem 0.6rem; border-radius: 20px;
+    background: rgba(255,60,172,0.15); color: var(--accent1);
+    border: 1px solid rgba(255,60,172,0.3);
+  }
+  .entry-time { font-size: 0.72rem; color: var(--muted); margin-left: auto; }
+  .entry-q { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.35rem; font-style: italic; }
+  .entry-a { font-size: 0.92rem; color: var(--text); line-height: 1.5; }
+  .entry-reaction { font-size: 0.8rem; color: var(--muted); margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px solid var(--border); }
+  .tone-pill {
+    display: inline-block; font-size: 0.7rem; padding: 0.2rem 0.55rem;
+    border-radius: 20px; margin-right: 6px;
+  }
+  .btn-back {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.55rem 1.2rem;
+    font-family: 'Syne', sans-serif; font-size: 0.9rem;
+    font-weight: 600; color: var(--muted); cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-back:hover { color: var(--text); border-color: var(--muted); }
+  .empty-state {
+    padding: 3rem; text-align: center; color: var(--muted);
+  }
+  .empty-state .big-emoji { font-size: 3rem; margin-bottom: 0.8rem; }
+
+  /* admin login */
+  #adminLogin {
+    min-height: 100vh; display: flex;
+    align-items: center; justify-content: center;
+    padding: 2rem;
+  }
+  #adminLogin.active { display: flex; }
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px; padding: 2.5rem;
+    width: 100%; max-width: 380px;
+  }
+  .login-box h2 {
+    font-family: 'Syne', sans-serif; font-size: 1.5rem;
+    font-weight: 800; margin-bottom: 0.4rem;
+  }
+  .login-box p { font-size: 0.85rem; color: var(--muted); margin-bottom: 1.8rem; }
+  .login-box input {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.8rem 1rem;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.95rem; color: var(--text); outline: none;
+    transition: border-color 0.2s; margin-bottom: 1rem;
+  }
+  .login-box input:focus { border-color: var(--accent1); }
+  .login-error { font-size: 0.82rem; color: #ff6b6b; margin-bottom: 0.8rem; display: none; }
+  .login-error.show { display: block; }
+
+  /* footer nav */
+  .footer-nav {
+    text-align: center; padding: 2rem 1rem;
+    font-size: 0.75rem; color: var(--muted);
+  }
+  .footer-nav a {
+    color: var(--muted); text-decoration: none;
+    opacity: 0.5; cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .footer-nav a:hover { opacity: 1; color: var(--accent1); }
+
+  /* misc */
+  .spill-confetti {
+    position: fixed; pointer-events: none;
+    font-size: 1.5rem; z-index: 200;
+    animation: confettiFall 2s forwards;
+  }
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(200px) rotate(360deg); }
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 10px; }
+
+  @media (max-width: 480px) {
+    .cat-grid { grid-template-columns: repeat(2, 1fr); }
+    .game-actions { flex-direction: column; }
+    .admin-stats { grid-template-columns: repeat(2, 1fr); }
+    .admin-search { width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ====== SPLASH ====== -->
+<div id="splash" class="screen active">
+  <div class="logo-ring">🔥</div>
+  <h1 class="game-title">SpillIt</h1>
+  <p class="game-sub">Truth or Dare — but make it real (By Fassiullah Khan)</p>
+  <div class="name-input-wrap">
+    <label for="playerName">What should we call you?</label>
+    <input type="text" id="playerName" placeholder="Enter your name or nickname…" maxlength="30" autocomplete="off">
+  </div>
+  <button class="btn-primary" onclick="startWithName()">Let's Spill It 🔥</button>
+  <p class="anon-note">🕵️ Your identity stays private. Play anonymously.</p>
+</div>
+
+<!-- ====== CATEGORY PICKER ====== -->
+<div id="categories" class="screen">
+  <div class="section-header">
+    <h2>Pick Your Vibe</h2>
+    <p>Choose a category that hits different</p>
+  </div>
+  <div class="cat-grid" id="catGrid"></div>
+  <button class="btn-start-game" id="startGameBtn" disabled onclick="startGame()">
+    Start the Game 🎲
+  </button>
+  <div class="footer-nav"><a onclick="showScreen('splash')">← Back</a></div>
+</div>
+
+<!-- ====== GAME ====== -->
+<div id="game" class="screen">
+  <div class="top-bar">
+    <div class="player-badge">
+      <div class="player-avatar" id="avatarInitials">?</div>
+      <span id="topPlayerName">Player</span>
+    </div>
+    <div class="score-badge">⭐ <span id="scoreCount">0</span> pts</div>
+  </div>
+  <div class="round-counter">Round <span id="roundNum">1</span> · <span id="activeCatLabel">Category</span></div>
+
+  <div class="type-toggle">
+    <button class="type-btn active-truth" id="truthBtn" onclick="setType('truth')">💬 Truth</button>
+    <button class="type-btn" id="dareBtn" onclick="setType('dare')">🔥 Dare</button>
+  </div>
+
+  <div class="q-card" id="qCard">
+    <div class="q-category-label" id="qCatLabel">✨ Category</div>
+    <div class="q-text" id="qText">Loading question…</div>
+    <button class="q-shuffle-btn" onclick="loadQuestion()" title="New question">🔀</button>
+  </div>
+
+  <div class="answer-area">
+    <span class="answer-label">Your answer (be real 👀)</span>
+    <textarea class="answer-textarea" id="answerInput"
+      placeholder="Type your real answer, confession, or response here…"
+      maxlength="500" oninput="updateCharCount()"></textarea>
+    <div class="char-count"><span id="charCount">0</span>/500</div>
+  </div>
+
+  <div class="reaction-card" id="reactionCard">
+    <div class="reaction-header">
+      <div class="ai-avatar">🤖</div>
+      <div>
+        <div class="ai-name">SpillIt AI</div>
+        <div class="ai-label">reacting to your answer…</div>
+      </div>
+      <span class="tone-badge" id="toneBadge"></span>
+    </div>
+    <div class="reaction-text" id="reactionText">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <div class="game-actions">
+    <button class="btn-submit" id="submitBtn" onclick="submitAnswer()">Spill It 💧</button>
+    <button class="btn-next" onclick="nextQuestion()">Skip →</button>
+  </div>
+  <div class="footer-nav"><a onclick="showScreen('categories')">← Change Category</a></div>
+</div>
+
+<!-- ====== ADMIN LOGIN ====== -->
+<div id="adminLogin" class="screen">
+  <div class="login-box">
+    <h2>🛡️ Admin Access</h2>
+    <p>Enter your credentials to view the dashboard</p>
+    <input type="text" id="adminUser" placeholder="Username">
+    <input type="password" id="adminPass" placeholder="Password" onkeydown="if(event.key==='Enter')checkAdminLogin()">
+    <div class="login-error" id="loginError">Wrong credentials. Try again.</div>
+    <button class="btn-primary" onclick="checkAdminLogin()">Access Dashboard</button>
+    <div style="margin-top:1rem; text-align:center;">
+      <a onclick="showScreen('splash')" style="font-size:0.82rem;color:var(--muted);cursor:pointer;text-decoration:none;">← Back to game</a>
+    </div>
+  </div>
+</div>
+
+<!-- ====== ADMIN PANEL ====== -->
+<div id="admin" class="screen">
+  <div class="admin-header">
+    <h2 class="admin-title">Admin <span>Dashboard</span></h2>
+    <button class="btn-back" onclick="showScreen('splash')">← Exit</button>
+  </div>
+
+  <div class="admin-stats" id="adminStats"></div>
+
+  <div class="admin-table-wrap">
+    <div class="admin-table-header">
+      <h3>📋 All Submissions</h3>
+      <input type="text" class="admin-search" id="adminSearch" placeholder="Search…" oninput="renderAdminEntries()">
+    </div>
+    <div class="entries-list" id="entriesList"></div>
+  </div>
+  <div class="footer-nav" style="margin-top:1rem;">
+    <a onclick="clearAdminData()" style="color:#ff6b6b;">🗑 Clear All Data</a>
+  </div>
+</div>
+
+<!-- Level toast + overlay -->
+<div class="overlay" id="overlay" onclick="closeToast()"></div>
+<div class="level-toast" id="levelToast">
+  <div class="level-emoji" id="toastEmoji">🏆</div>
+  <div class="level-title" id="toastTitle">Level Up!</div>
+  <div class="level-desc" id="toastDesc">You've earned a new title!</div>
+  <button class="btn-close-toast" onclick="closeToast()">Yass, let's go! 🔥</button>
+</div>
+
+<script>
+/* ========== DATA ========== */
+const ADMIN_USER = 'admin';
+const ADMIN_PASS = 'spillit2024';
+
+const CATEGORIES = [
+  { id:'truelove',    emoji:'💘', name:'True Love' },
+  { id:'crush',       emoji:'😍', name:'Crush' },
+  { id:'bestfriends', emoji:'👯', name:'Best Friends' },
+  { id:'relationships',emoji:'💔',name:'Relationships' },
+  { id:'funny',       emoji:'😂', name:'Funny Confessions' },
+  { id:'deep',        emoji:'🌊', name:'Deep Emotions' },
+  { id:'secrets',     emoji:'🤫', name:'Secrets & Memories' },
+  { id:'couples',     emoji:'👫', name:'Couples Challenges' },
+  { id:'friendship',  emoji:'🫂', name:'Friendship Tests' },
+  { id:'flirty',      emoji:'😘', name:'Flirty Questions' },
+  { id:'latenight',   emoji:'🌙', name:'Late Night Thoughts' },
+];
+
+const QUESTIONS = {
+  truelove: {
+    truth: [
+      "Describe the exact moment you realised you were truly in love with someone.",
+      "What is the most vulnerable thing you have ever done for love?",
+      "Have you ever loved someone who didn't love you back? How long did it hurt?",
+      "What is the most romantic thing you have ever done — and did it work?",
+      "Is there someone you still love but can never be with? What happened?",
+      "What does 'true love' actually feel like to you — in your own words?",
+      "Have you ever written a love letter you never sent? What did it say?",
+    ],
+    dare: [
+      "Text the person you care about most right now: 'You cross my mind more than you know.'",
+      "Describe your idea of a perfect love story in exactly 5 sentences.",
+      "Record a 10-second voice note saying 'I genuinely appreciate you' and send it to someone special.",
+      "Write down the name of the person who made you believe in love — then fold it and keep it.",
+      "Call someone you love and say nothing — just breathe. See if they know it's you.",
+    ]
+  },
+  crush: {
+    truth: [
+      "Who was your first real crush and what specifically made you like them?",
+      "Have you ever done something embarrassing just to get your crush's attention?",
+      "Describe the most awkward moment you had with your crush.",
+      "Do you have a crush on someone right now? Describe them without saying their name.",
+      "What is the boldest thing you have ever done to impress a crush?",
+      "Have you ever confessed your feelings? What happened — every detail?",
+      "Have you ever stalked your crush's profile for hours? What did you find?",
+    ],
+    dare: [
+      "Send a random heart emoji ❤️ to your crush right now — no explanation.",
+      "Text your crush: 'I saw something today that reminded me of you.' Don't say what.",
+      "Reveal the last person you searched on social media and why.",
+      "Change your profile picture to the most embarrassing photo you have for 10 minutes.",
+      "Follow your crush on every social media platform you haven't yet.",
+    ]
+  },
+  bestfriends: {
+    truth: [
+      "What is something you have never told your best friend but probably should?",
+      "Have you ever been secretly jealous of your best friend? About what?",
+      "Tell me the most embarrassing shared memory between you and your best friend.",
+      "Have you ever lied to your best friend to protect them? What was the lie?",
+      "What is the one habit of your best friend that secretly annoys you?",
+      "Has your best friend ever made you cry? What happened?",
+      "If you could change one thing about your friendship, what would it be?",
+    ],
+    dare: [
+      "Call your best friend right now and say 'I need ₹500 urgently' — see their reaction.",
+      "Send your best friend your most embarrassing photo with no context.",
+      "Text your best friend: 'We need to talk.' Then wait exactly 3 minutes before replying.",
+      "Describe your best friend in only 3 emojis and explain your choices.",
+      "Voice note your best friend saying: 'I just wanted to tell you I'm really glad you exist.'",
+    ]
+  },
+  relationships: {
+    truth: [
+      "What is the most toxic thing you did in a relationship — be completely honest?",
+      "What is your biggest relationship regret?",
+      "What was your most painful heartbreak and how long did it take you to recover?",
+      "Have you ever stayed in a relationship longer than you should have? Why?",
+      "What is something an ex did that you have never been able to forgive?",
+      "What is one red flag you completely ignored and why?",
+      "If your last relationship taught you one thing, what was it?",
+    ],
+    dare: [
+      "Describe your last relationship in exactly 3 words — make them count.",
+      "Read the last screenshot you took on your phone out loud.",
+      "Share the most cringe message you ever sent to a significant other.",
+      "Reveal the most embarrassing reason you broke up with someone.",
+      "Write an honest 2-sentence review of your most recent situationship.",
+    ]
+  },
+  funny: {
+    truth: [
+      "What is the most ridiculous thing you did as a kid that you are still embarrassed by?",
+      "What is the funniest lie you told to get out of a plan?",
+      "Have you ever pretended to be sick to avoid someone? Give the full story.",
+      "What is the most cringeworthy pickup line you have actually used?",
+      "What is the most embarrassing thing your phone autocorrect has sent on your behalf?",
+      "What is the weirdest thing you have Googled at 2 AM?",
+      "Describe the last time you did something truly stupid because of a crush.",
+    ],
+    dare: [
+      "Share your most cringe chat line — screenshot or recite it word for word.",
+      "Do your best impression of someone in this group for 30 seconds.",
+      "Text a random contact 'I just wanted to say I forgive you' and share the reply.",
+      "Let someone in the group post one story on your behalf.",
+      "Dramatically reenact your most embarrassing moment in 60 seconds.",
+    ]
+  },
+  deep: {
+    truth: [
+      "Have you ever cried because of love? Tell me every detail of that moment.",
+      "What emotion do you have the hardest time expressing — and why?",
+      "When was the last time you felt completely alone even when surrounded by people?",
+      "What is the thing you are most afraid of when it comes to love?",
+      "Describe a moment that changed who you are as a person.",
+      "Who do you miss the most right now — and what would you say to them?",
+      "What is the thought that keeps you up at night most often?",
+    ],
+    dare: [
+      "Write down one thing you have never said out loud and read it to the group.",
+      "Send a message to someone you have been meaning to reach out to for months.",
+      "Tell the group something you are genuinely proud of that nobody knows about.",
+      "Look up an old photo that means a lot to you and describe what you see.",
+      "Name one thing you wish someone would just ask you about.",
+    ]
+  },
+  secrets: {
+    truth: [
+      "What secret are you hiding from everyone right now?",
+      "What is the one thing you did that you hope no one ever finds out about?",
+      "What is your most treasured memory that you have never shared with anyone?",
+      "Have you ever kept a secret that seriously affected someone else? What was it?",
+      "What is something from your past you have never fully processed?",
+      "What is the most surprising thing about you that people would never guess?",
+      "What is a memory you think about when everything feels too heavy?",
+    ],
+    dare: [
+      "Reveal the last person you searched on Instagram and why.",
+      "Open your camera roll and describe the 10th photo without showing it.",
+      "Share a screenshot of your most recent meme saved — yes, that one.",
+      "Read your last personal journal entry or notes app rant out loud.",
+      "Admit the last thing you watched that you wouldn't want on your public watch history.",
+    ]
+  },
+  couples: {
+    truth: [
+      "What was the exact moment you knew your partner was 'the one' (or close to it)?",
+      "What is the cutest thing your partner has ever done for you without being asked?",
+      "What is the one habit of your partner that secretly drives you crazy?",
+      "Have you ever hidden something from your partner? What was it?",
+      "What is one thing you wish you could change about how you two communicate?",
+      "What is the silliest fight you two have ever had?",
+      "Describe the most romantic moment in your relationship — every detail.",
+    ],
+    dare: [
+      "Re-enact how you first told your partner you liked them — in full detail.",
+      "Send your partner the most embarrassing photo you have of the two of you.",
+      "Describe your partner's personality using only 5 emojis and explain each one.",
+      "Tell the group the most ridiculous nickname you have for your partner.",
+      "Read the oldest message you can find in your conversation with your partner.",
+    ]
+  },
+  friendship: {
+    truth: [
+      "Who in your friend group do you think knows you the least — and why?",
+      "Have you ever talked badly about a friend to another friend? What did you say?",
+      "Which friendship have you let drift and regret the most?",
+      "What is something a friend did that you still haven't forgiven them for?",
+      "Have you ever felt like the third wheel in your own friend group?",
+      "What is the most dramatic thing that has happened in your friend group?",
+      "If you could be completely honest with one friend right now, what would you say?",
+    ],
+    dare: [
+      "Rank everyone in your contact list by who you trust most — read the top 3 aloud.",
+      "Send 'thinking of you' to a friend you haven't spoken to in over 6 months.",
+      "Tell the group who your real best friend is — and why they beat everyone else.",
+      "Share a group photo from 3+ years ago and describe how everyone has changed.",
+      "Tag your most chaotic friend in a story with no caption.",
+    ]
+  },
+  flirty: {
+    truth: [
+      "What is the most attractive quality someone can have — the real answer, not the polite one?",
+      "Have you ever flirted without realising it? What happened when you noticed?",
+      "What is the most forward thing someone has ever said to you — and did it work?",
+      "Describe your ideal type in 3 sentences. Be specific.",
+      "What is something flirty you have always wanted to say but haven't?",
+      "Who is the last person who made you genuinely nervous — and why?",
+      "What is one thing about yourself that you think is secretly very attractive?",
+    ],
+    dare: [
+      "Send someone in your phone the most confident 'hey stranger' message you can write.",
+      "Write the smoothest opening line you can think of right now — deliver it to the group.",
+      "Describe yourself as if you were writing a dating profile, honest version.",
+      "Send a GIF that expresses exactly how you are feeling right now to your last contact.",
+      "Change your status to something your crush would definitely notice.",
+    ]
+  },
+  latenight: {
+    truth: [
+      "What thought keeps running through your head at 3 AM lately?",
+      "Who do you wish you could call right now — and what would you say?",
+      "What is the one conversation you replay in your head even though it is over?",
+      "What do you wish someone would just say to you right now?",
+      "What is one version of your life you are quietly grieving?",
+      "What question do you ask yourself when you cannot sleep?",
+      "What is the last thing that made you feel truly at peace?",
+    ],
+    dare: [
+      "Send a voice note to your most trusted person saying exactly what is on your mind tonight.",
+      "Write and send a 'thinking of you' message to someone unexpected — right now.",
+      "Open Spotify, go to your most-played playlist, and share what it says about you.",
+      "Set an alarm for tomorrow morning with a label that describes your biggest hope.",
+      "Type out the text you have been drafting in your head for weeks — even if you don't send it.",
+    ]
+  }
+};
+
+const SCORE_LEVELS = [
+  { min:0,   emoji:'🌱', title:'Fresh Spiller',      desc:'Just getting started. The real tea hasn\'t brewed yet.' },
+  { min:3,   emoji:'💭', title:'Overthinking Expert',  desc:'You think deeply and feel everything. Deeply.' },
+  { min:6,   emoji:'💘', title:'Hopeless Romantic',    desc:'Love lives rent-free in your head. Always.' },
+  { min:10,  emoji:'👯', title:'Certified Bestie',     desc:'Loyalty, chaos, and 3 AM calls. That\'s you.' },
+  { min:15,  emoji:'🎭', title:'Drama King/Queen',     desc:'Your life is a cinematic universe and we are all watching.' },
+  { min:20,  emoji:'🔥', title:'Emotionally Dangerous',desc:'You know too much about feelings. You are basically a weapon.' },
+  { min:30,  emoji:'🕵️', title:'Secret Keeper',        desc:'You carry stories that could shake the table. We see you.' },
+];
+
+/* ========== STATE ========== */
+let playerName = '';
+let selectedCat = null;
+let currentType = 'truth';
+let currentQuestion = '';
+let score = 0;
+let round = 1;
+let lastLevelIdx = 0;
+
+function getDB() {
+  try { return JSON.parse(localStorage.getItem('spillit_entries') || '[]'); }
+  catch { return []; }
+}
+function saveDB(data) {
+  localStorage.setItem('spillit_entries', JSON.stringify(data));
+}
+function addEntry(entry) {
+  const db = getDB();
+  db.unshift(entry);
+  saveDB(db);
+}
+
+/* ========== SCREENS ========== */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ========== SPLASH ========== */
+function startWithName() {
+  const val = document.getElementById('playerName').value.trim();
+  playerName = val || 'Anonymous';
+  buildCategoryGrid();
+  showScreen('categories');
+}
+document.getElementById('playerName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startWithName();
+});
+
+/* ========== CATEGORIES ========== */
+function buildCategoryGrid() {
+  const grid = document.getElementById('catGrid');
+  grid.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'cat-card';
+    div.dataset.id = cat.id;
+    div.innerHTML = `<span class="cat-emoji">${cat.emoji}</span><div class="cat-name">${cat.name}</div>`;
+    div.onclick = () => selectCat(cat.id, div);
+    grid.appendChild(div);
+  });
+}
+
+function selectCat(id, el) {
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedCat = id;
+  document.getElementById('startGameBtn').disabled = false;
+}
+
+/* ========== GAME START ========== */
+function startGame() {
+  const cat = CATEGORIES.find(c => c.id === selectedCat);
+  document.getElementById('topPlayerName').textContent = playerName;
+  document.getElementById('avatarInitials').textContent = playerName.slice(0,2).toUpperCase();
+  document.getElementById('activeCatLabel').textContent = cat.emoji + ' ' + cat.name;
+  updateScoreUI();
+  setType('truth');
+  loadQuestion();
+  showScreen('game');
+}
+
+/* ========== QUESTION ========== */
+function setType(type) {
+  currentType = type;
+  const tb = document.getElementById('truthBtn');
+  const db = document.getElementById('dareBtn');
+  tb.className = 'type-btn ' + (type === 'truth' ? 'active-truth' : '');
+  db.className = 'type-btn ' + (type === 'dare' ? 'active-dare' : '');
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const pool = QUESTIONS[selectedCat]?.[currentType] || [];
+  if (!pool.length) return;
+  const cat = CATEGORIES.find(c => c.id === selectedCat);
+  currentQuestion = pool[Math.floor(Math.random() * pool.length)];
+  document.getElementById('qCatLabel').textContent = `${cat.emoji} ${cat.name} · ${currentType === 'truth' ? '💬 Truth' : '🔥 Dare'}`;
+  document.getElementById('qText').textContent = currentQuestion;
+  // reset
+  document.getElementById('answerInput').value = '';
+  document.getElementById('charCount').textContent = '0';
+  document.getElementById('reactionCard').classList.remove('visible');
+  document.getElementById('submitBtn').disabled = false;
+  // card flash
+  const card = document.getElementById('qCard');
+  card.style.opacity = '0'; card.style.transform = 'translateY(10px)';
+  setTimeout(() => { card.style.transition = 'all 0.3s'; card.style.opacity = '1'; card.style.transform = 'translateY(0)'; }, 10);
+}
+
+function updateCharCount() {
+  const v = document.getElementById('answerInput').value;
+  document.getElementById('charCount').textContent = v.length;
+}
+
+/* ========== SUBMIT ========== */
+async function submitAnswer() {
+  const answer = document.getElementById('answerInput').value.trim();
+  if (answer.length < 3) {
+    document.getElementById('answerInput').style.borderColor = '#ff6b6b';
+    setTimeout(() => document.getElementById('answerInput').style.borderColor = '', 1500);
+    return;
+  }
+  document.getElementById('submitBtn').disabled = true;
+  // show reaction card loading
+  const rc = document.getElementById('reactionCard');
+  rc.classList.add('visible');
+  document.getElementById('reactionText').innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+  document.getElementById('toneBadge').textContent = '';
+  document.getElementById('toneBadge').className = 'tone-badge';
+
+  let tone = detectTone(answer);
+  let reaction = '';
+  try {
+    reaction = await getAIReaction(answer, currentQuestion, tone);
+  } catch(e) {
+    reaction = getFallbackReaction(tone, answer);
+  }
+
+  document.getElementById('toneBadge').textContent = tone.toUpperCase();
+  document.getElementById('toneBadge').className = `tone-badge tone-${tone}`;
+  document.getElementById('reactionText').textContent = reaction;
+
+  // save to admin DB (silently)
+  addEntry({
+    id: Date.now(),
+    playerName,
+    category: selectedCat,
+    type: currentType,
+    question: currentQuestion,
+    answer,
+    tone,
+    reaction,
+    timestamp: new Date().toISOString()
+  });
+
+  // score
+  score += currentType === 'dare' ? 2 : 1;
+  updateScoreUI();
+  checkLevelUp();
+  round++;
+  document.getElementById('roundNum').textContent = round;
+  confetti();
+}
+
+function nextQuestion() {
+  loadQuestion();
+}
+
+/* ========== TONE DETECTION ========== */
+function detectTone(text) {
+  const t = text.toLowerCase();
+  const scores = {
+    funny:    (t.match(/😂|lol|lmao|haha|funny|laugh|joke|cringe|embarrass|silly|stupid|ridiculous/g)||[]).length,
+    sad:      (t.match(/cry|cried|hurt|pain|miss|lost|alone|broken|tears|sad|lonely|regret|never/g)||[]).length,
+    romantic: (t.match(/love|heart|kiss|hug|beautiful|perfect|dream|forever|soul|fell|feeling|butterflies/g)||[]).length,
+    awkward:  (t.match(/awkward|weird|idk|not sure|maybe|kind of|sort of|nervous|hesitate|um|uh/g)||[]).length,
+    savage:   (t.match(/toxic|red flag|blocked|delete|mistake|worst|never again|regret|bad|horrible/g)||[]).length,
+    deep:     (t.match(/real|think|feel|wonder|question|understand|life|truth|honest|actually|genuinely/g)||[]).length,
+  };
+  return Object.entries(scores).sort((a,b)=>b[1]-a[1])[0][0];
+}
+
+/* ========== AI REACTION ========== */
+async function getAIReaction(answer, question, tone) {
+  const toneGuide = {
+    funny: 'respond with hilarious, sarcastic humour and playful teasing',
+    sad: 'respond with genuine warmth, empathy and a gentle touch of hope',
+    romantic: 'respond with swooning romance, heart emojis energy, and dramatic excitement',
+    awkward: 'respond with playful awkwardness, relatable cringe, and gentle humour',
+    savage: 'respond with dramatic gasping energy, petty but funny commentary',
+    deep: 'respond with thoughtful depth, meaningful reflection, and a profound observation',
+  };
+  const prompt = `You are SpillIt AI — a witty, emotionally intelligent game host for a Truth or Dare app aimed at teens and young adults. You react to players' answers in a fun, relatable, human way.
+
+The question was: "${question}"
+The player answered: "${answer}"
+Detected emotional tone: ${tone}
+Instructions: ${toneGuide[tone] || 'be entertaining and relatable'}
+
+Write a reaction comment (2-4 sentences max). Be engaging, funny or touching depending on tone. No lists. No generic AI phrases. Sound like a smart, funny friend. React specifically to what they said.`;
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 180,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  const data = await response.json();
+  if (data.content?.[0]?.text) return data.content[0].text;
+  throw new Error('no content');
+}
+
+function getFallbackReaction(tone, answer) {
+  const reactions = {
+    funny: ["Okay I'm SCREAMING 😂 That was not what I expected but honestly it's so on brand for you.", "I genuinely cannot with you right now. The chaos level is off the charts 💀", "This is the funniest thing I've heard all day and I'm not even exaggerating."],
+    sad: ["Hey. That took guts to say. You're carrying more than people realise. 💙", "Some feelings don't have easy words but you just found them. That means something.", "The way you said that... real ones know exactly what you mean. You're not alone."],
+    romantic: ["Okay WAIT that is actually the most romantic thing 😭❤️ Someone somewhere is very lucky.", "I felt that. My whole heart just did something.", "Stop it you're too much — but please never stop being exactly this way about love 💘"],
+    awkward: ["Listen, the fact that you even said that out loud? Respect 🫡 Chaos but make it brave.", "Nobody in the history of ever has described it better in such a hilariously awkward way.", "The vibe you're giving is 'nervous but real' and honestly that's the most relatable thing ever."],
+    savage: ["The tea is HOT and you just poured the whole pot ☕ No notes.", "Wow. The honesty just walked in, sat down, and refused to leave. I respect it.", "That's not a red flag, that's a whole red parade and you KNOW it 💀"],
+    deep: ["That hit different. Like genuinely pausing-to-breathe different. 🌊", "You went places most people are scared to even look. That's rare.", "The kind of answer that stays with you. Thank you for being that honest."],
+  };
+  const arr = reactions[tone] || reactions.deep;
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+/* ========== SCORE ========== */
+function updateScoreUI() {
+  document.getElementById('scoreCount').textContent = score;
+}
+
+function checkLevelUp() {
+  const levels = SCORE_LEVELS.slice().reverse();
+  const currentLevel = levels.find(l => score >= l.min);
+  const currentIdx = SCORE_LEVELS.findIndex(l => l.min === currentLevel.min);
+  if (currentIdx > lastLevelIdx || (score === 1 && lastLevelIdx === 0)) {
+    lastLevelIdx = currentIdx;
+    if (score >= 3) showLevelToast(currentLevel);
+  }
+}
+
+function showLevelToast(level) {
+  document.getElementById('toastEmoji').textContent = level.emoji;
+  document.getElementById('toastTitle').textContent = level.title;
+  document.getElementById('toastDesc').textContent = level.desc;
+  document.getElementById('levelToast').classList.add('show');
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeToast() {
+  document.getElementById('levelToast').classList.remove('show');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+/* ========== CONFETTI ========== */
+function confetti() {
+  const emojis = ['🔥','💧','✨','💘','😂','🎉','💫','🌟'];
+  for (let i = 0; i < 8; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'spill-confetti';
+      el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      el.style.left = Math.random()*100 + 'vw';
+      el.style.top = Math.random()*40 + 'vh';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2100);
+    }, i * 80);
+  }
+}
+
+/* ========== SECRET ADMIN ACCESS ========== */
+/*
+  THREE hidden entry methods — invisible to players:
+  1. KEYBOARD: type  s p i l l  (the word "spill") anywhere on the page
+  2. MOBILE TAP: tap the 🔥 logo ring exactly 7 times within 4 seconds
+  3. URL HASH: navigate to  #admin-vault  in the address bar
+*/
+
+// --- Method 1: Keyboard sequence "spill" ---
+(function(){
+  const SEQ = ['s','p','i','l','l'];
+  let buf = [];
+  document.addEventListener('keydown', e => {
+    buf.push(e.key.toLowerCase());
+    if (buf.length > SEQ.length) buf.shift();
+    if (buf.join('') === SEQ.join('')) {
+      buf = [];
+      showScreen('adminLogin');
+    }
+  });
+})();
+
+// --- Method 2: Logo tap 7× in 4 seconds (mobile / desktop click) ---
+(function(){
+  let taps = 0, timer = null;
+  const ring = document.querySelector('.logo-ring');
+  if (ring) {
+    ring.addEventListener('click', () => {
+      taps++;
+      clearTimeout(timer);
+      if (taps >= 7) { taps = 0; showScreen('adminLogin'); return; }
+      timer = setTimeout(() => { taps = 0; }, 4000);
+    });
+  }
+})();
+
+// --- Method 3: URL hash #admin-vault ---
+(function(){
+  function checkHash() {
+    if (window.location.hash === '#admin-vault') {
+      history.replaceState(null, '', window.location.pathname);
+      showScreen('adminLogin');
+    }
+  }
+  checkHash();
+  window.addEventListener('hashchange', checkHash);
+})();
+
+function goAdminLogin() { showScreen('adminLogin'); }
+
+function checkAdminLogin() {
+  const u = document.getElementById('adminUser').value.trim();
+  const p = document.getElementById('adminPass').value.trim();
+  if (u === ADMIN_USER && p === ADMIN_PASS) {
+    document.getElementById('loginError').classList.remove('show');
+    renderAdminPanel();
+    showScreen('admin');
+  } else {
+    document.getElementById('loginError').classList.add('show');
+  }
+}
+
+function renderAdminPanel() {
+  const db = getDB();
+  // stats
+  const cats = {};
+  const tones = {};
+  db.forEach(e => {
+    cats[e.category] = (cats[e.category]||0)+1;
+    tones[e.tone] = (tones[e.tone]||0)+1;
+  });
+  const topCat = Object.entries(cats).sort((a,b)=>b[1]-a[1])[0];
+  const topTone = Object.entries(tones).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('adminStats').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${db.length}</div><div class="stat-lbl">Total Entries</div></div>
+    <div class="stat-card"><div class="stat-num">${new Set(db.map(e=>e.playerName)).size}</div><div class="stat-lbl">Players</div></div>
+    <div class="stat-card"><div class="stat-num">${db.filter(e=>e.type==='truth').length}</div><div class="stat-lbl">Truths</div></div>
+    <div class="stat-card"><div class="stat-num">${db.filter(e=>e.type==='dare').length}</div><div class="stat-lbl">Dares</div></div>
+    <div class="stat-card"><div class="stat-num">${topCat ? CATEGORIES.find(c=>c.id===topCat[0])?.emoji||'—' : '—'}</div><div class="stat-lbl">${topCat ? CATEGORIES.find(c=>c.id===topCat[0])?.name||'—' : 'Top Category'}</div></div>
+    <div class="stat-card"><div class="stat-num">${topTone?topTone[0]:'—'}</div><div class="stat-lbl">Top Tone</div></div>
+  `;
+  renderAdminEntries();
+}
+
+function renderAdminEntries() {
+  const db = getDB();
+  const q = document.getElementById('adminSearch').value.toLowerCase();
+  const filtered = q ? db.filter(e =>
+    e.playerName.toLowerCase().includes(q) ||
+    e.answer.toLowerCase().includes(q) ||
+    e.question.toLowerCase().includes(q) ||
+    e.category.toLowerCase().includes(q)
+  ) : db;
+
+  const list = document.getElementById('entriesList');
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state"><div class="big-emoji">🫙</div><p>No entries yet. Go play!</p></div>';
+    return;
+  }
+  list.innerHTML = filtered.map(e => {
+    const cat = CATEGORIES.find(c=>c.id===e.category);
+    const time = new Date(e.timestamp).toLocaleString();
+    return `<div class="entry-row">
+      <div class="entry-meta">
+        <span class="entry-name">👤 ${e.playerName}</span>
+        <span class="entry-cat">${cat?.emoji||''} ${cat?.name||e.category}</span>
+        <span class="${e.type==='truth'?'entry-type-t':'entry-type-d'}">${e.type==='truth'?'💬 Truth':'🔥 Dare'}</span>
+        <span class="tone-pill tone-${e.tone}" style="background:rgba(255,60,172,0.1);color:var(--accent1);border:1px solid rgba(255,60,172,0.25);">${e.tone}</span>
+        <span class="entry-time">${time}</span>
+      </div>
+      <div class="entry-q">Q: ${e.question}</div>
+      <div class="entry-a">${e.answer}</div>
+      ${e.reaction ? `<div class="entry-reaction">🤖 ${e.reaction}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function clearAdminData() {
+  if (confirm('Clear ALL entries? This cannot be undone.')) {
+    localStorage.removeItem('spillit_entries');
+    renderAdminPanel();
+  }
+}
+</script>
+</body>
+</html>
